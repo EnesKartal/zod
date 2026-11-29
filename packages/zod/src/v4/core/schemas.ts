@@ -1276,15 +1276,23 @@ export const $ZodCustomStringFormat: core.$constructor<$ZodCustomStringFormat> =
   (inst, def): void => {
     $ZodStringFormat.init(inst, def);
     inst._zod.check = (payload) => {
-      if (def.fn(payload.value)) return;
+      const handleResult = (res: unknown) => {
+        if (res) return;
 
-      payload.issues.push({
-        code: "invalid_format",
-        format: def.format,
-        input: payload.value,
-        inst,
-        continue: !def.abort,
-      });
+        payload.issues.push({
+          code: "invalid_format",
+          format: def.format,
+          input: payload.value,
+          inst,
+          continue: !def.abort,
+        });
+      };
+
+      const result = def.fn(payload.value);
+      if (result instanceof Promise) {
+        return result.then(handleResult);
+      }
+      return handleResult(result);
     };
   }
 );

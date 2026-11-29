@@ -123,3 +123,24 @@ test("z.hex", () => {
   expect(hexSchema.safeParse("hello world").success).toBe(false);
   expect(hexSchema.safeParse("123-abc").success).toBe(false);
 });
+
+test("z.stringFormat with async predicate", async () => {
+  const asyncFalse = z.stringFormat("custom", async () => false);
+  const asyncTrue = z.stringFormat("custom", async (val) => val === "good");
+  const promiseFalse = z.stringFormat("custom", () => Promise.resolve(false));
+
+  expect(() => asyncFalse.safeParse("bad")).toThrow(z.core.$ZodAsyncError);
+  expect(() => promiseFalse.safeParse("bad")).toThrow(z.core.$ZodAsyncError);
+
+  const failRes = await asyncFalse.safeParseAsync("bad");
+  expect(failRes.success).toBe(false);
+  if (!failRes.success) {
+    expect(failRes.error.issues[0]?.code).toBe("invalid_format");
+  }
+
+  const promiseFailRes = await promiseFalse.safeParseAsync("bad");
+  expect(promiseFailRes.success).toBe(false);
+
+  expect((await asyncTrue.safeParseAsync("good")).success).toBe(true);
+  expect((await asyncTrue.safeParseAsync("bad")).success).toBe(false);
+});

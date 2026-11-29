@@ -1278,6 +1278,19 @@ test("ZodCompileAsyncError thrown on async transform", () => {
   expect(() => compile(schema, { strict: true })).toThrow(ZodCompileAsyncError);
 });
 
+test("ZodCompileAsyncError thrown on async stringFormat predicate", () => {
+  const schema = z.stringFormat("custom", async () => false);
+  expect(() => compile(schema, { strict: true })).toThrow(ZodCompileAsyncError);
+});
+
+test("compiled stringFormat predicate returning Promise throws $ZodAsyncError on sync parse", async () => {
+  const schema = z.stringFormat("custom", () => Promise.resolve(false));
+  const compiled = compile(schema);
+  expect(() => compiled.safeParse("bad")).toThrow(z.core.$ZodAsyncError);
+  const res = await compiled.safeParseAsync("bad");
+  expect(res.success).toBe(false);
+});
+
 test("compiled clone is composable inside another schema", () => {
   const inner = z.object({ name: z.string() });
   const compiledInner = compile(inner);
